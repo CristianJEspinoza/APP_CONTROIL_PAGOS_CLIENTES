@@ -1,0 +1,5 @@
+ttkbootstrap
+tkcalendar
+auto-py-to-exe
+beautifulsoup4
+openpyxl
