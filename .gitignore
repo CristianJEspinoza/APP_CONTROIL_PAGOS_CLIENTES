@@ -9,3 +9,4 @@
 # Ignorar los tests individuales
 /tests/*
 .env
+output

@@ -10,11 +10,7 @@ def initDatabase():
 if __name__ == "__main__":
     # Inicializa la base de datos
     initDatabase()
-
-    # Crea instancia de conexión (opcional, si luego la usas)
-    db = DBManager()
-    print("Clientes actuales:", db.getClientes())
-
+    
     # Inicia la interfaz principal
     app = MainUI()
     app.mainloop()

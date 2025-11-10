@@ -3,13 +3,13 @@ from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
 from database.db_manager import DBManager
 
-
 class ClientesUI(ttk.Toplevel):
     def __init__(self, parent):
         super().__init__(parent)
         self.title("Gestión de Clientes")
-        self.geometry("1200x800")
-        self.minsize(1000, 700)
+        
+        self.geometry("1200x900")
+        self.minsize(1000, 900)
         self.resizable(True, True)
         self.db = DBManager()
         self.transient(parent)

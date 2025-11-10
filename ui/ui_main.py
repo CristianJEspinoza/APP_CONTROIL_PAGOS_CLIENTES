@@ -6,8 +6,10 @@ from ui.ui_pagos import PagosUI
 from ui.ui_clientes import ClientesUI
 from ttkbootstrap.dialogs import Messagebox
 import os
-from openpyxl import Workbook
 from tkinter import filedialog
+# Crear el archivo Excel
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 
 class MainUI(ttk.Window):
     def __init__(self):
@@ -22,10 +24,10 @@ class MainUI(ttk.Window):
             detalles = self.db.getPagosByPeriodo(periodo_id)  # [(cliente, pagado, pendiente, total)]
 
             # Filtrar solo los que tengan deuda
-            deudores = [d for d in detalles if d[2] > 0]
+            deudores = [d for d in detalles if d[3] > 0]
 
             if not deudores:
-                Messagebox.show_info("No hay clientes con deuda en este período.", "Sin deudas", parent=self)
+                Messagebox.show_info("No hay clientes con pagos para generar el reporte.", "Sin pagos", parent=self)
                 return
 
             # --- Seleccionar carpeta destino ---
@@ -33,35 +35,28 @@ class MainUI(ttk.Window):
             if not carpeta_destino:
                 Messagebox.show_warning("No se seleccionó ninguna carpeta. Operación cancelada.", "Cancelado", parent=self)
                 return
-
-            # Crear el archivo Excel
+            
             wb = Workbook()
             ws = wb.active
-            ws.title = "Reporte de Deudas"
+            ws.title = "Reporte de pagos de clientes"
 
-            # ========== ESTILOS ==========
-            from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+            # ===== ESTILOS =====
+            color_header = "2C3E50"
+            color_subtitulo = "34495E"
+            color_total = "E74C3C"
+            color_filas_alt = "ECF0F1"
 
-            # Colores
-            color_header = "2C3E50"  # Azul oscuro
-            color_subtitulo = "34495E"  # Azul grisáceo
-            color_total = "E74C3C"  # Rojo para destacar total
-            color_filas_alt = "ECF0F1"  # Gris claro para filas alternas
-
-            # Estilos de fuente
             font_titulo = Font(name='Segoe UI', size=18, bold=True, color="FFFFFF")
-            font_subtitulo = Font(name='Segoe UI', size=11, color="7F8C8D", italic=True)
+            font_subtitulo = Font(name='Segoe UI', size=11, color="FFFFFF", italic=True)
             font_header = Font(name='Segoe UI', size=12, bold=True, color="FFFFFF")
             font_datos = Font(name='Segoe UI', size=11)
             font_total = Font(name='Segoe UI', size=12, bold=True, color=color_total)
 
-            # Rellenos
             fill_header = PatternFill(start_color=color_header, end_color=color_header, fill_type="solid")
             fill_subtitulo = PatternFill(start_color=color_subtitulo, end_color=color_subtitulo, fill_type="solid")
             fill_filas_alt = PatternFill(start_color=color_filas_alt, end_color=color_filas_alt, fill_type="solid")
             fill_total = PatternFill(start_color="FADBD8", end_color="FADBD8", fill_type="solid")
 
-            # Bordes
             border_thin = Border(
                 left=Side(style='thin', color='BDC3C7'),
                 right=Side(style='thin', color='BDC3C7'),
@@ -69,39 +64,29 @@ class MainUI(ttk.Window):
                 bottom=Side(style='thin', color='BDC3C7')
             )
 
-            # ========== TÍTULO Y ENCABEZADO ==========
-            # Título principal
-            ws.merge_cells('A1:C1')
-            cell_titulo = ws['A1']
-            cell_titulo.value = "📊 REPORTE DE DEUDAS"
-            cell_titulo.font = font_titulo
-            cell_titulo.fill = fill_header
-            cell_titulo.alignment = Alignment(horizontal='center', vertical='center')
+            # ===== TÍTULOS =====
+            ws.merge_cells('A1:E1')
+            ws['A1'].value = "📊 REPORTE DE PAGOS DE CLIENTES"
+            ws['A1'].font = font_titulo
+            ws['A1'].fill = fill_header
+            ws['A1'].alignment = Alignment(horizontal='center', vertical='center')
             ws.row_dimensions[1].height = 35
 
-            # Subtítulo con período
-            ws.merge_cells('A2:C2')
-            cell_subtitulo = ws['A2']
-            cell_subtitulo.value = f"Período: {periodo_text}"
-            cell_subtitulo.font = font_subtitulo
-            cell_subtitulo.fill = fill_subtitulo
-            cell_subtitulo.alignment = Alignment(horizontal='center', vertical='center')
+            ws.merge_cells('A2:E2')
+            ws['A2'].value = f"Período: {periodo_text}"
+            ws['A2'].font = font_subtitulo
+            ws['A2'].fill = fill_subtitulo
+            ws['A2'].alignment = Alignment(horizontal='center', vertical='center')
             ws.row_dimensions[2].height = 25
 
-            # Fecha de generación
-            from datetime import datetime
-            ws.merge_cells('A3:C3')
-            cell_fecha = ws['A3']
-            cell_fecha.value = f"Fecha de generación: {datetime.now().strftime('%d/%m/%Y %H:%M')}"
-            cell_fecha.font = Font(name='Segoe UI', size=9, color="7F8C8D", italic=True)
-            cell_fecha.alignment = Alignment(horizontal='center')
+            ws.merge_cells('A3:E3')
+            ws['A3'].value = f"Fecha de generación: {datetime.now().strftime('%d/%m/%Y %H:%M')}"
+            ws['A3'].font = Font(name='Segoe UI', size=9, color="7F8C8D", italic=True)
+            ws['A3'].alignment = Alignment(horizontal='center')
             ws.row_dimensions[3].height = 20
 
-            # Espacio
-            ws.row_dimensions[4].height = 10
-
-            # ========== ENCABEZADOS DE TABLA ==========
-            headers = ['N°', 'Cliente', 'Deuda (S/)']
+            # ===== ENCABEZADOS =====
+            headers = ['N°', 'Cliente', 'Deuda (S/)', 'Pagado (S/)', 'Total (S/)']
             for col_num, header in enumerate(headers, 1):
                 cell = ws.cell(row=5, column=col_num)
                 cell.value = header
@@ -109,83 +94,70 @@ class MainUI(ttk.Window):
                 cell.fill = fill_header
                 cell.alignment = Alignment(horizontal='center', vertical='center')
                 cell.border = border_thin
-            
-            ws.row_dimensions[5].height = 30
+            ws.row_dimensions[5].height = 28
 
-            # ========== DATOS ==========
-            total_deuda = 0
+            # ===== DATOS =====
+            total_deuda = total_pagado = total_total = 0
             row_num = 6
 
             for idx, (cliente, pagado, pendiente, total) in enumerate(deudores, 1):
-                # Alternar colores de fila
-                fill_fila = fill_filas_alt if idx % 2 == 0 else PatternFill()
+                fill_fila = fill_filas_alt if idx % 2 == 0 else None
+                pendiente_real = total - pagado
+                valores = [idx, cliente, pendiente_real, pagado, total]
+                for col_num, valor in enumerate(valores, 1):
+                    cell = ws.cell(row=row_num, column=col_num)
+                    cell.value = valor
+                    cell.font = font_datos
+                    cell.border = border_thin
+                    cell.alignment = Alignment(horizontal='center' if col_num == 1 else 'left')
+                    if col_num in (3, 4, 5):
+                        cell.number_format = '#,##0.00'
+                        cell.alignment = Alignment(horizontal='right', vertical='center')
+                    if fill_fila:
+                        cell.fill = fill_fila
 
-                # N°
-                cell_num = ws.cell(row=row_num, column=1)
-                cell_num.value = idx
-                cell_num.font = font_datos
-                cell_num.alignment = Alignment(horizontal='center', vertical='center')
-                cell_num.fill = fill_fila
-                cell_num.border = border_thin
-
-                # Cliente
-                cell_cliente = ws.cell(row=row_num, column=2)
-                cell_cliente.value = cliente
-                cell_cliente.font = font_datos
-                cell_cliente.alignment = Alignment(horizontal='left', vertical='center')
-                cell_cliente.fill = fill_fila
-                cell_cliente.border = border_thin
-
-                # Deuda
-                cell_deuda = ws.cell(row=row_num, column=3)
-                cell_deuda.value = pendiente
-                cell_deuda.font = font_datos
-                cell_deuda.number_format = '#,##0.00'
-                cell_deuda.alignment = Alignment(horizontal='right', vertical='center')
-                cell_deuda.fill = fill_fila
-                cell_deuda.border = border_thin
-
-                total_deuda += pendiente
+                total_deuda += pendiente_real
+                total_pagado += pagado
+                total_total += total
                 row_num += 1
-                ws.row_dimensions[row_num - 1].height = 25
+                ws.row_dimensions[row_num - 1].height = 22
 
-            # ========== FILA DE TOTAL ==========
-            # Total label
+            # ===== FILA TOTAL =====
             ws.merge_cells(f'A{row_num}:B{row_num}')
-            cell_total_label = ws.cell(row=row_num, column=1)
-            cell_total_label.value = "TOTAL DEUDA"
-            cell_total_label.font = font_total
-            cell_total_label.alignment = Alignment(horizontal='right', vertical='center')
-            cell_total_label.fill = fill_total
-            cell_total_label.border = border_thin
+            ws[f'A{row_num}'].value = "TOTALES GENERALES"
+            ws[f'A{row_num}'].font = font_total
+            ws[f'A{row_num}'].fill = fill_total
+            ws[f'A{row_num}'].alignment = Alignment(horizontal='right', vertical='center')
+            ws[f'A{row_num}'].border = border_thin
 
-            # Total monto
-            cell_total_monto = ws.cell(row=row_num, column=3)
-            cell_total_monto.value = total_deuda
-            cell_total_monto.font = font_total
-            cell_total_monto.number_format = '#,##0.00'
-            cell_total_monto.alignment = Alignment(horizontal='right', vertical='center')
-            cell_total_monto.fill = fill_total
-            cell_total_monto.border = border_thin
-            ws.row_dimensions[row_num].height = 30
+            for col_num, valor in enumerate([total_deuda, total_pagado, total_total], start=3):
+                cell = ws.cell(row=row_num, column=col_num)
+                cell.value = valor
+                cell.font = font_total
+                cell.number_format = '#,##0.00'
+                cell.alignment = Alignment(horizontal='right', vertical='center')
+                cell.fill = fill_total
+                cell.border = border_thin
 
-            # ========== PIE DE PÁGINA ==========
+            ws.row_dimensions[row_num].height = 28
+
+            # ===== PIE =====
             row_num += 2
-            ws.merge_cells(f'A{row_num}:C{row_num}')
-            cell_pie = ws.cell(row=row_num, column=1)
-            cell_pie.value = f"Total de clientes con deuda: {len(deudores)}"
-            cell_pie.font = Font(name='Segoe UI', size=10, bold=True, color="2C3E50")
-            cell_pie.alignment = Alignment(horizontal='center')
+            ws.merge_cells(f'A{row_num}:E{row_num}')
+            ws[f'A{row_num}'].value = f"Clientes: {len(deudores)}"
+            ws[f'A{row_num}'].font = Font(name='Segoe UI', size=10, bold=True, color="2C3E50")
+            ws[f'A{row_num}'].alignment = Alignment(horizontal='center')
 
-            # ========== AJUSTAR ANCHOS DE COLUMNA ==========
+            # ===== AJUSTAR ANCHOS =====
             ws.column_dimensions['A'].width = 8
             ws.column_dimensions['B'].width = 45
-            ws.column_dimensions['C'].width = 18
+            ws.column_dimensions['C'].width = 16
+            ws.column_dimensions['D'].width = 16
+            ws.column_dimensions['E'].width = 16
 
-            # Generar nombre de archivo
+            # ===== GUARDAR ARCHIVO =====
             safe_name = periodo_text.replace(" ", "_")
-            file_path = os.path.join(carpeta_destino, f"reporte_deudas_{safe_name}.xlsx")
-
+            file_path = os.path.join(carpeta_destino, f"reporte_pagos_{safe_name}.xlsx")
             wb.save(file_path)
 
             Messagebox.show_info(
@@ -200,6 +172,7 @@ class MainUI(ttk.Window):
         except Exception as e:
             Messagebox.show_error(f"Ocurrió un error al generar el reporte:\n{e}", "Error", parent=self)
 
+            
     def _buildUI(self):
         # -------- Layout base --------
         container = ttk.Frame(self, padding=40)

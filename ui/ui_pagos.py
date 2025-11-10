@@ -4,7 +4,6 @@ from ttkbootstrap.constants import *
 from ttkbootstrap.dialogs import Messagebox
 from database.db_manager import DBManager
 
-
 class PagosUI(ttk.Toplevel):
     def __init__(self, parent, periodoId, periodoText):
         super().__init__(parent)
